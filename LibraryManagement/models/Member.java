@@ -1,6 +1,7 @@
 package LibraryManagement.models;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public abstract class Member {
@@ -29,7 +30,7 @@ public abstract class Member {
     }
 
     public List<Book> getCurrentlyBorrowed() {
-        return currentlyBorrowed;
+        return Collections.unmodifiableList(currentlyBorrowed);
     }
 
     public List<Book> getBorrowingHistory() {

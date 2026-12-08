@@ -24,10 +24,6 @@ public class Book implements Borrowable {
         return id;
     }
 
-    public void setId(String id) {
-        this.id = id;
-    }
-
     public String getTitle() {
         return title;
     }
@@ -54,6 +50,9 @@ public class Book implements Borrowable {
 
     @Override
     public void borrowBook(Member member) throws BookUnavailableException {
+        if(member.getCurrentlyBorrowed().contains(this)) {
+            throw new IllegalStateException(member.getName() + " already has a copy of " + title);
+        }
         if (!isAvailable()) {
             throw new BookUnavailableException("No copies available for book: " + title + " (" + id + ")");
         }
@@ -65,6 +64,7 @@ public class Book implements Borrowable {
     @Override
     public void returnBook(Member member) {
         availableCopies++;
+        totalBorrowCount--;
         member.removeBorrowedBook(this);
     }
 

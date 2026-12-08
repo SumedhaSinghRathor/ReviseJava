@@ -14,19 +14,23 @@ public class LibraryStats {
 
     public static Member getMostActiveMember(List<Member> members) {
         Member topMember = null;
-        for (Member m : members) if (topMember == null || m.getTotalBooksBorrowedCount() > topMember.getTotalBooksBorrowedCount()) topMember = m;
+        for (Member m : members) { 
+            if (topMember == null || m.getTotalBooksBorrowedCount() > topMember.getTotalBooksBorrowedCount()) { topMember = m; } 
+        }
         return (topMember != null && topMember.getTotalBooksBorrowedCount() > 0) ? topMember : null;
     }
 
     public static Map<String, Integer> getBookCountByCategory(List<Book> books) {
         Map<String, Integer> counts = new HashMap<>();
-        for (Book b : books) counts.put(b.getCategory(), counts.getOrDefault(b.getCategory(), 0) + 1);
+        for (Book b : books) { counts.put(b.getCategory(), counts.getOrDefault(b.getCategory(), 0) + 1); }
         return counts;
     }
 
     public static List<Book> getNeverBorrowedBooks(List<Book> books) {
         List<Book> neverBorrowed = new ArrayList<>();
-        for (Book b : books) if (b.getTotalBorrowCount() == 0) neverBorrowed.add(b);
+        for (Book b : books) {
+            if (b.getTotalBorrowCount() == 0) { neverBorrowed.add(b); }
+        }
         return neverBorrowed;
     }
 
@@ -42,6 +46,6 @@ public class LibraryStats {
 
         List<Book> neverBorrowed = getNeverBorrowedBooks(books);
         System.out.println("Never Borrowed Books (" + neverBorrowed.size() + "):");
-        for (Book b : neverBorrowed) System.out.println("  - " + b.getTitle());
+        for (Book b : neverBorrowed) { System.out.println("  - " + b.getTitle()); }
     }
 }

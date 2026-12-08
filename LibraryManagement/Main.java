@@ -1,6 +1,8 @@
 package LibraryManagement;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Scanner;
 
 import LibraryManagement.exceptions.BookUnavailableException;
 import LibraryManagement.models.Book;
@@ -9,6 +11,7 @@ import LibraryManagement.models.PremiumMember;
 import LibraryManagement.models.StudentMember;
 import LibraryManagement.service.LibraryService;
 import LibraryManagement.utils.LibraryStats;
+import LibraryManagement.utils.Utils;
 
 public class Main {
     private static final LibraryService library = new LibraryService(); 
@@ -43,7 +46,8 @@ public class Main {
             System.out.println("3. Show All Members");
             System.out.println("4. Register New Member");
             System.out.println("5. Borrow Book");
-            System.out.println("6. Get Stats of the Library");
+            System.out.println("6. Return Book");
+            System.out.println("7. Get Stats of the Library");
             System.out.println("0. Exit out of program");
             System.out.print("Choose an option: ");
 
@@ -54,8 +58,9 @@ public class Main {
                 case "2" -> addBook(scanner);
                 case "3" -> displayAllMembers();
                 case "4" -> registerNewMember(scanner);
-                case "5" -> handleBookRequest(scanner);
-                case "6" -> displayStats();
+                case "5" -> handleBorrowBookRequest(scanner);
+                case "6" -> handleReturnBookRequest(scanner);
+                case "7" -> displayStats();
                 default -> System.out.println("Invalid Choice");
             }
         }
@@ -72,19 +77,27 @@ public class Main {
     }
 
     private static void addBook(Scanner scanner) {
-        System.out.print("Book ID: ");
-        String id = scanner.nextLine().trim();
-        System.out.print("Title: ");
-        String title = scanner.nextLine().trim();
-        System.out.print("Author: ");
-        String author = scanner.nextLine().trim();
-        System.out.print("Category: ");
-        String category = scanner.nextLine().trim();
-        System.out.print("Available Copies: ");
-        int copies = Integer.parseInt(scanner.nextLine().trim());
+        String title = Utils.promptNonEmptyString(scanner, "Title: ");
+        String author = Utils.promptNonEmptyString(scanner, "Author: ");
+        String category = Utils.promptNonEmptyString(scanner, "Category: ");
 
-        boolean added = library.addBook(new Book(id, title, author, category, copies));
-        System.out.println(added ? "Book added." : "Duplicate or invalid book ID.");
+        int copies;
+
+        while (true) {
+            System.out.println("Available Copies: ");
+            try {
+                copies = Integer.parseInt(scanner.nextLine().trim());
+                if (copies > 0) { break; }
+                System.out.println("Please enter a number greater than 0.");
+            } catch (NumberFormatException e) {
+                System.out.println("Invalid input. Please enter a valid number.");
+            }
+        }
+
+        String generatedId = library.generateNextBookId();
+
+        boolean added = library.addBook(new Book(generatedId, title, author, category, copies));
+        System.out.println(added ? "Book added. Assigned ID: " + generatedId : "Duplicate or invalid book ID.");
     }
 
     private static void displayAllMembers() {
@@ -99,27 +112,49 @@ public class Main {
     }
 
     private static void registerNewMember(Scanner scanner) {
-        System.out.print("Member ID: ");
-        String id = scanner.nextLine().trim();
-        System.out.print("Name: ");
-        String name = scanner.nextLine().trim();
-        System.out.print("Type (1 = Student [limit 3], 2 = Premium [limit 5]): ");
-        String type = scanner.nextLine().trim();
+        String name = Utils.promptNonEmptyString(scanner, "Name: ");
+        String type;
 
-        var member = "2".equals(type) ? new PremiumMember("P" + id, name) : new StudentMember("S" + id, name);
-        System.out.println(library.registerMember(member) ? "Member registered." : "Duplicate member ID.");
+        while (true) {
+            System.out.println("Type (1 = Student [limit 3], 2 = Premium [limit 5]: ");
+            type = scanner.nextLine().trim();
+
+            if ("1".equals(type) || "2".equals(type)) { break; }
+            System.out.println("Invalid choice. Enter accordingly.");
+        }
+        
+        boolean isPremium = "2".equals(type);
+        String generatedId = library.generateNextMemberId(isPremium ? "P" : "S");
+
+        Member member = isPremium ? new PremiumMember(generatedId, name) : new StudentMember(generatedId, name);
+
+        if (library.registerMember(member)) {
+            System.out.println("Member registered sucessfully. Assigned ID: " + generatedId);
+        } else {
+            System.out.println("Failed to register member.");
+        }
     }
 
-    private static void handleBookRequest(Scanner scanner) {
-        System.out.print("Member ID: ");
-        String memberId = scanner.nextLine().trim();
-        System.out.print("Book ID: ");
-        String bookId = scanner.nextLine().trim();
+    private static void handleBorrowBookRequest(Scanner scanner) {
+        String memberId = Utils.promptNonEmptyString(scanner, "Member ID: ");
+        String bookId = Utils.promptNonEmptyString(scanner, "Book ID: ");
 
         try {
             Book borrowedBook = library.borrowBook(memberId, bookId);
             System.out.println(borrowedBook.getTitle() + " was borrowed by " + memberId);
         } catch (BookUnavailableException | IllegalArgumentException | IllegalStateException e) {
+            System.out.println("Book not borrowed: " + e.getMessage());
+        }
+    }
+
+    private static void handleReturnBookRequest(Scanner scanner) {
+        String memberId = Utils.promptNonEmptyString(scanner, "Member ID: ");
+        String bookId = Utils.promptNonEmptyString(scanner, "Book ID: ");
+
+        try {
+            library.returnBook(memberId, bookId);
+            System.out.println("Member " + memberId + " returned " + bookId);
+        } catch (IllegalArgumentException | IllegalStateException e) {
             System.out.println("Book not borrowed: " + e.getMessage());
         }
     }
